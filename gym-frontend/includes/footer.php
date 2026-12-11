@@ -4,7 +4,6 @@
   </div><!-- /.row -->
 </div>
 
-<?php if ($role === 'staff'): ?>
 <div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberLabel" aria-hidden="true">
   <div class="modal-dialog">
     <form class="modal-content" action="#" method="post">
@@ -24,7 +23,6 @@
     </form>
   </div>
 </div>
-<?php endif; ?>
 
 <div class="modal fade" id="editMemberModal" tabindex="-1" aria-labelledby="editMemberLabel" aria-hidden="true">
   <div class="modal-dialog">

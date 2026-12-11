@@ -16,7 +16,7 @@ require __DIR__ . '/../includes/header.php';
   <p class="stat-value text-end mb-0">703</p>
 </div></div></div><div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body d-flex flex-column">
   <p class="text-uppercase text-body-secondary fw-medium mb-2">Expired members</p>
-  <p class="stat-value text-end mb-0">30</p>
+  <p class="stat-value text-end mb-0">31</p>
 </div></div></div></div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

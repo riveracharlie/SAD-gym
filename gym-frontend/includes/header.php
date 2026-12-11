@@ -37,11 +37,9 @@ require __DIR__ . '/head.php';
               <a class="nav-link<?= $key === $active ? ' active' : '' ?>" href="<?= $key ?>.php"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= $label ?></a>
             </li>
           <?php endforeach; ?>
-          <?php if ($role === 'staff'): ?>
-            <li class="nav-item">
-              <button type="button" class="nav-link w-100 text-start" data-bs-toggle="modal" data-bs-target="#addMemberModal">Add a member</button>
-            </li>
-          <?php endif; ?>
+          <li class="nav-item">
+            <button type="button" class="nav-link w-100 text-start" data-bs-toggle="modal" data-bs-target="#addMemberModal">Add a member</button>
+          </li>
         </ul>
       </nav>
       <a class="btn btn-outline-secondary mt-auto" href="<?= $base ?>login.php">Log out</a>
