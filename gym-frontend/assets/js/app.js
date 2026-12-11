@@ -23,5 +23,36 @@ if (editModal) {
     editModal.querySelector("#emName").value = b.dataset.name || "";
     editModal.querySelector("#emPlan").value = b.dataset.plan || "Monthly";
     editModal.querySelector("#emExp").value = b.dataset.exp || "";
+    editModal.querySelector("#emPhone").value = b.dataset.phone || "";
+    editModal.querySelector("#emEmail").value = b.dataset.email || "";
+    editModal.querySelector("#emAddress").value = b.dataset.address || "";
+    editModal.querySelector("#emPhoto").value = "";
+    editModal.querySelector("#emPhotoPreview").src = b.dataset.photo || editModal.querySelector("#emPhotoPreview").dataset.default;
+    editModal.querySelector("form").dispatchEvent(new Event("input"));
   });
 }
+
+// Photo preview for any <input type="file" data-preview="#imgSelector">
+document.querySelectorAll("input[type=file][data-preview]").forEach((input) => {
+  const img = document.querySelector(input.dataset.preview);
+  if (!img) return;
+  img.dataset.default = img.getAttribute("src");
+  input.addEventListener("change", () => {
+    const file = input.files && input.files[0];
+    img.src = file ? URL.createObjectURL(file) : img.dataset.default;
+  });
+});
+
+// Phone or email: at least one is required
+document.querySelectorAll("form[data-contact-group]").forEach((form) => {
+  const phone = form.querySelector("input[name=phone]");
+  const email = form.querySelector("input[name=email]");
+  if (!phone || !email) return;
+  const sync = () => {
+    const none = phone.value.trim() === "" && email.value.trim() === "";
+    phone.required = none;
+    email.required = none;
+  };
+  form.addEventListener("input", sync);
+  sync();
+});

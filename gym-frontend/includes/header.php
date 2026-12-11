@@ -8,6 +8,7 @@ $nav = [
 ];
 if ($role === 'admin') {
     $nav['staffs'] = 'Staffs';
+    $nav['plans'] = 'Plans';
 }
 $brand = $role === 'admin' ? 'Admin' : 'Staff, Name'; // TODO: logged-in staff name
 require __DIR__ . '/head.php';

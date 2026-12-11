@@ -10,11 +10,14 @@ require __DIR__ . '/../includes/header.php';
     <div class="col-12 col-md order-2 order-md-1">
       <dl class="row mb-0">
         <dt class="col-sm-3">Name</dt><dd class="col-sm-9">Maria Santos</dd>
-        <dt class="col-sm-3">Details</dt><dd class="col-sm-9">Member since 01-15-2026</dd>
+        <dt class="col-sm-3">Phone</dt><dd class="col-sm-9">0917 000 0000</dd>
+        <dt class="col-sm-3">Email</dt><dd class="col-sm-9">maria@example.com</dd>
+        <dt class="col-sm-3">Address</dt><dd class="col-sm-9">123 Sample St., City</dd>
+        <dt class="col-sm-3">Member since</dt><dd class="col-sm-9">01-15-2026</dd>
         <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><span class="badge text-bg-success">Active</span></dd>
         <dt class="col-sm-3">Expire</dt><dd class="col-sm-9">12-13-2026</dd>
       </dl>
-      <button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-bs-toggle="modal" data-bs-target="#editMemberModal" data-name="Maria Santos" data-plan="Monthly" data-exp="2026-12-13">Edit member</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-bs-toggle="modal" data-bs-target="#editMemberModal" data-name="Maria Santos" data-plan="Monthly" data-exp="2026-12-13" data-phone="0917 000 0000" data-email="maria@example.com" data-address="123 Sample St., City">Edit member</button>
     </div>
     <div class="col-12 col-md-auto order-1 order-md-2 text-center"><img src="../assets/img/avatar.svg" alt="Member photo" class="rounded-3 border" width="160" height="160"></div>
   </div>
