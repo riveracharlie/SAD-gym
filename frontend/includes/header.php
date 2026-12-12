@@ -10,7 +10,11 @@ if ($role === 'admin') {
     $nav['staffs'] = 'Staffs';
     $nav['plans'] = 'Plans';
 }
-$brand = $role === 'admin' ? 'Admin' : 'Staff, Name'; // TODO: logged-in staff name
+$brand = $role === 'admin' ? 'Admin' : ($_SESSION['name'] ?? 'Staff');
+
+require_once __DIR__ . '/auth.php';
+require_role($role, $base);
+
 require __DIR__ . '/head.php';
 ?>
 <body>
@@ -43,7 +47,7 @@ require __DIR__ . '/head.php';
           </li>
         </ul>
       </nav>
-      <a class="btn btn-outline-secondary mt-auto" href="<?= $base ?>login.php">Log out</a>
+      <a class="btn btn-outline-secondary mt-auto" href="<?= $base ?>logout.php">Log out</a>
     </div>
   </aside>
 

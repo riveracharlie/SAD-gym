@@ -10,6 +10,7 @@ services:
       - "5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d
 
   web:
     build: ./backend
@@ -19,7 +20,9 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./backend:/var/www/html
+      - ./frontend:/var/www/html
+      - ./backend:/var/www/html/backend
+
 
 volumes:
   pg_data:

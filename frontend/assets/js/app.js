@@ -19,15 +19,18 @@ if (editModal) {
   editModal.addEventListener("show.bs.modal", (e) => {
     const b = e.relatedTarget;
     if (!b) return;
-    editModal.querySelector("#emId").value = b.dataset.id || "";
-    editModal.querySelector("#emName").value = b.dataset.name || "";
-    editModal.querySelector("#emPlan").value = b.dataset.plan || "Monthly";
-    editModal.querySelector("#emExp").value = b.dataset.exp || "";
-    editModal.querySelector("#emPhone").value = b.dataset.phone || "";
-    editModal.querySelector("#emEmail").value = b.dataset.email || "";
-    editModal.querySelector("#emAddress").value = b.dataset.address || "";
-    editModal.querySelector("#emPhoto").value = "";
-    editModal.querySelector("#emPhotoPreview").src = b.dataset.photo || editModal.querySelector("#emPhotoPreview").dataset.default;
+    const set = (sel, val) => {
+      const el = editModal.querySelector(sel);
+      if (el) el.value = val || "";
+    };
+    set("#emId", b.dataset.id);
+    set("#emName", b.dataset.name);
+    set("#emPhone", b.dataset.phone);
+    set("#emEmail", b.dataset.email);
+    set("#emAddress", b.dataset.address);
+    set("#emPhoto", "");
+    const prev = editModal.querySelector("#emPhotoPreview");
+    if (prev) prev.src = b.dataset.photo || prev.dataset.default || prev.src;
     editModal.querySelector("form").dispatchEvent(new Event("input"));
   });
 }
