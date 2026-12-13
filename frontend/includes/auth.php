@@ -52,12 +52,11 @@ function require_role(string|array $roles, string $base = ''): void
 
     ensure_account_active($base);
 
+    // Wrong role: log out and send to the login page
     if (!in_array($_SESSION['role'], $roles, true)) {
-        http_response_code(403);
-        echo 'You do not have access to this page (this page expects: '
-           . htmlspecialchars(implode(' or ', $roles))
-           . ', you are logged in as: ' . htmlspecialchars($_SESSION['role']) . '). '
-           . '<a href="' . $base . 'logout.php">Log out</a>';
+        $_SESSION = [];
+        session_destroy();
+        header('Location: ' . $base . 'login.php?denied=1');
         exit;
     }
 }

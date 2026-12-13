@@ -97,11 +97,13 @@ require __DIR__ . '/../includes/header.php';
           <td><?= $exp ?></td>
           <td class="text-end text-nowrap">
             <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#editMemberModal"
-              data-id="<?= (int) $m['member_id'] ?>"
-              data-name="<?= htmlspecialchars($m['full_name']) ?>"
-              data-phone="<?= htmlspecialchars($phone) ?>"
-              data-email="<?= htmlspecialchars($email) ?>"
-              data-address="<?= htmlspecialchars($d['address'] ?? '') ?>">Edit</button>
+                data-id="<?= (int) $m['member_id'] ?>"
+                data-first="<?= htmlspecialchars($d['first_name'] ?? '') ?>"
+                data-last="<?= htmlspecialchars($d['last_name'] ?? '') ?>"
+                data-phone="<?= htmlspecialchars($phone) ?>"
+                data-email="<?= htmlspecialchars($email) ?>"
+                data-address="<?= htmlspecialchars($d['address'] ?? '') ?>"
+                data-photo="<?= htmlspecialchars($d['photo_path'] ?? '') ?>">Edit</button>
             <a class="btn btn-primary btn-sm me-1" href="member-profile.php?id=<?= (int) $m['member_id'] ?>">Profile</a>
             <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#archiveModal"
               data-id="<?= (int) $m['member_id'] ?>"

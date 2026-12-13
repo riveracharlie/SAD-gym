@@ -16,7 +16,7 @@ if ($done === 'in')  $popup = ['Checked in', 'Enjoy your workout!'];
 if ($done === 'out') $popup = ['Checked out', 'See you next time!'];
 ?>
 
-<body class="bg-dark text-light">
+<body class="bg-dark text-dark">
   <main class="min-vh-100 d-flex flex-column align-items-center justify-content-center p-3 text-center">
 
     <p class="text-uppercase fw-semibold text-warning small mb-2" style="letter-spacing:.2em">

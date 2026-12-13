@@ -51,6 +51,7 @@ if ($exp === null) {
     $badge = '<span class="badge text-bg-success">Active</span>';
 }
 
+$photo = !empty($m['photo_path']) ? '../' . $m['photo_path'] : '../assets/img/avatar.svg';
 require __DIR__ . '/../includes/header.php';
 ?>
 <a class="btn btn-link px-0 mb-3" href="members.php">&larr; Back to members</a>
@@ -67,7 +68,7 @@ require __DIR__ . '/../includes/header.php';
         <dt class="col-sm-3">Expire</dt><dd class="col-sm-9"><?= $exp ? date('m-d-Y', strtotime($exp)) : '—' ?></dd>
       </dl>
     </div>
-    <div class="col-12 col-md-auto order-1 order-md-2 text-center"><img src="../assets/img/avatar.svg" alt="Member photo" class="rounded-3 border" width="160" height="160"></div>
+    <div class="col-12 col-md-auto order-1 order-md-2 text-center"><img src="<?= htmlspecialchars($photo) ?>" alt="Member photo" class="rounded-3 border object-fit-cover" width="160" height="160"></div>
   </div>
 </div></div>
 
