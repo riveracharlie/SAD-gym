@@ -34,6 +34,16 @@ try {
         ':address' => $_POST['address'] ?? '',
     ]);
 
+    // Find the new member so the success popup can link to them
+    $find = $pdo->prepare('SELECT member_id FROM member WHERE member_code = :code');
+    $find->execute([':code' => $code]);
+
+    $_SESSION['flash_member'] = [
+        'id'   => (int) $find->fetchColumn(),
+        'code' => $code,
+        'name' => $last === '-' ? $first : $first . ' ' . $last,
+    ];
+
     header('Location: ' . $back);
 } catch (PDOException $e) {
     echo 'Could not save member: ' . htmlspecialchars($e->getMessage());
