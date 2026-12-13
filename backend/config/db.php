@@ -2,11 +2,11 @@
 
 function getDbConnection()
 {
-    $host = 'db';
-    $port = '5432';
-    $dbname = 'gym_db';
-    $user = 'gym_admin';
-    $password = 'gym_admin_pass';
+    $host = getenv('DB_HOST') ?: 'db';
+    $port = getenv('DB_PORT') ?: '5432';
+    $dbname = getenv('DB_NAME') ?: 'charlie_gym_db';
+    $user = getenv('DB_USER');
+    $password = getenv('DB_PASS');
 
     $dsn = "pgsql:host=$host;port=$port;dbname=$dbname";
 

@@ -1,28 +1,33 @@
 services:
   db:
     image: postgres:16
-    container_name: gym_postgres
-    environment:
-      POSTGRES_DB: gym_db
-      POSTGRES_USER: gym_admin
-      POSTGRES_PASSWORD: gym_admin_pass
+    container_name: charlie_gym_postgres
+    env_file:
+      - .env
     ports:
       - "5433:5432"
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - charlie_pg_data:/var/lib/postgresql/data
       - ./database:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   web:
     build: ./backend
-    container_name: gym_php_web
+    container_name: charlie_gym_php_web
+    env_file:
+      - .env
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     ports:
       - "8080:80"
     volumes:
       - ./frontend:/var/www/html
       - ./backend:/var/www/html/backend
 
-
 volumes:
-  pg_data:
+  charlie_pg_data:
