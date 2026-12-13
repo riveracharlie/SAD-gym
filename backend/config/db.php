@@ -1,19 +1,12 @@
 <?php
-
-function getDbConnection()
+// Tries SERVER1 first, then SERVER2. Only the one that accepts writes is used.
+function getDbConnection(): PDO
 {
-    $host = 'db';
-    $port = '5432';
-    $dbname = 'gym_db';
-    $user = 'gym_admin';
-    $password = 'gym_admin_pass';
+        $dsn = 'pgsql:host=100.125.99.114,100.104.117.96;port=5432;dbname=gym_db;'
+         . 'target_session_attrs=read-write;connect_timeout=3';
 
-    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname";
-
-    $pdo = new PDO($dsn, $user, $password, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    return new PDO($dsn, 'gym_admin', 'gym_admin_pass', [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
-
-    return $pdo;
 }
