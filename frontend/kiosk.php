@@ -1,7 +1,24 @@
 <?php
+session_start();
+
 $title = 'Kiosk';
 $base = '';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/backend/config/db.php';
+
+// Photo of the member who just checked in or out (set once by kiosk-action.php)
+$photo = 'assets/img/avatar.svg';
+$mid   = (int) ($_SESSION['kiosk_photo_id'] ?? 0);
+unset($_SESSION['kiosk_photo_id']);
+if ($mid > 0 && in_array($_GET['msg'] ?? '', ['in', 'out'], true)) {
+    try {
+        $st = getDbConnection()->prepare('SELECT photo_path FROM member WHERE member_id = :id AND archived_at IS NULL');
+        $st->execute([':id' => $mid]);
+        $p = $st->fetchColumn();
+        if ($p) $photo = $p;
+    } catch (PDOException $e) {
+        // keep the default avatar
+    }
+}
 
 $messages = [
     'notfound' => ['warning', 'We could not find that name. Please ask the front desk.'],
@@ -14,6 +31,8 @@ $who   = trim($_GET['name'] ?? '');
 $popup = null;
 if ($done === 'in')  $popup = ['Checked in', 'Enjoy your workout!'];
 if ($done === 'out') $popup = ['Checked out', 'See you next time!'];
+
+require __DIR__ . '/includes/head.php';
 ?>
 
 <body class="bg-dark text-dark">
@@ -54,6 +73,7 @@ if ($done === 'out') $popup = ['Checked out', 'See you next time!'];
     <div class="modal fade" id="doneModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content text-center p-4">
+          <img src="<?= htmlspecialchars($photo) ?>" alt="" class="rounded-circle border mx-auto mb-3 object-fit-cover" width="120" height="120">
           <p class="text-uppercase fw-semibold text-success mb-1"><?= $popup[0] ?></p>
           <h2 class="display-6 fw-bold mb-2"><?= htmlspecialchars($who) ?></h2>
           <p class="fs-5 mb-0"><?= $popup[1] ?></p>

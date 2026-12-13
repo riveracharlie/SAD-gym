@@ -1,7 +1,7 @@
 <?php
 $showArchived = isset($_GET['archived']);
 
-$role = 'staff';
+$role = 'staff';   // 'staff' in staff/members.php
 $active = 'members';
 $title = $showArchived ? 'Archived members' : 'Members';
 $base = '../';
@@ -9,21 +9,35 @@ $base = '../';
 require __DIR__ . '/../backend/config/db.php';
 $pdo = getDbConnection();
 
-$members = [];
-$details = [];
-$archivedList = [];
+// --- Search + paging (done in the database) ---
+$q       = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
+$search  = $q === '' ? null : $q;
+$perPage = 25;
 
-if ($showArchived) {
-    $archivedList = $pdo->query('SELECT * FROM fn_get_archived_members()')->fetchAll();
-} else {
-    $stmt = $pdo->prepare('SELECT * FROM fn_get_member_list(:search)');
-    $stmt->execute([':search' => null]);
-    $members = $stmt->fetchAll();
+$cnt = $pdo->prepare('SELECT fn_count_members(:s, ' . ($showArchived ? 'TRUE' : 'FALSE') . ')');
+$cnt->bindValue(':s', $search);
+$cnt->execute();
+$total = (int) $cnt->fetchColumn();
 
-    foreach ($pdo->query('SELECT * FROM fn_get_members(NULL)')->fetchAll() as $d) {
-        $details[$d['member_id']] = $d;
-    }
+$pages  = max(1, (int) ceil($total / $perPage));
+$page   = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+$offset = ($page - 1) * $perPage;
+
+$fn = $showArchived ? 'fn_search_archived_members' : 'fn_search_members';
+$stmt = $pdo->prepare("SELECT * FROM $fn(:s, :l, :o)");
+$stmt->bindValue(':s', $search);
+$stmt->bindValue(':l', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':o', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
+
+function members_url(array $p): string
+{
+    $p = array_filter($p, fn($v) => $v !== null && $v !== '');
+    if (($p['page'] ?? 1) == 1) unset($p['page']);
+    return 'members.php' . ($p ? '?' . http_build_query($p) : '');
 }
+$qs = ['q' => $q, 'archived' => $showArchived ? 1 : null];
 
 $messages = [
     'archived' => ['success', 'Member archived. You can restore them from the Archived list.'],
@@ -38,9 +52,14 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <div class="d-flex flex-column flex-sm-row gap-2 mb-4">
-  <form class="input-group" role="search" data-filter-table="#membersTable">
-    <input type="search" class="form-control" placeholder="Search for a member" aria-label="Search members">
+  <form class="input-group" role="search" action="members.php" method="get">
+    <?php if ($showArchived): ?><input type="hidden" name="archived" value="1"><?php endif; ?>
+    <input type="search" class="form-control" name="q" value="<?= htmlspecialchars($q) ?>" maxlength="100"
+           placeholder="Search by name or member ID" aria-label="Search members">
     <button class="btn btn-outline-secondary" type="submit">Search</button>
+    <?php if ($q !== ''): ?>
+      <a class="btn btn-outline-secondary" href="<?= members_url(['archived' => $qs['archived']]) ?>">Clear</a>
+    <?php endif; ?>
   </form>
   <?php if ($showArchived): ?>
     <a class="btn btn-outline-secondary text-nowrap" href="members.php">&larr; Active members</a>
@@ -56,7 +75,7 @@ require __DIR__ . '/../includes/header.php';
       <tr><th scope="col">Name</th><th scope="col">Member ID</th><th scope="col">Archived on</th><th scope="col" class="text-end"></th></tr>
     </thead>
     <tbody>
-      <?php foreach ($archivedList as $a): ?>
+      <?php foreach ($rows as $a): ?>
         <tr>
           <td><?= htmlspecialchars($a['full_name']) ?></td>
           <td><?= htmlspecialchars($a['member_code']) ?></td>
@@ -70,8 +89,8 @@ require __DIR__ . '/../includes/header.php';
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$archivedList): ?>
-        <tr><td colspan="4" class="text-center text-body-secondary py-4">No archived members.</td></tr>
+      <?php if (!$rows): ?>
+        <tr><td colspan="4" class="text-center text-body-secondary py-4"><?= $q !== '' ? 'No archived members match your search.' : 'No archived members.' ?></td></tr>
       <?php endif; ?>
     </tbody>
   </table>
@@ -84,26 +103,25 @@ require __DIR__ . '/../includes/header.php';
       <tr><th scope="col">Name</th><th scope="col">Membership</th><th scope="col">Expiration</th><th scope="col" class="text-end"></th></tr>
     </thead>
     <tbody>
-      <?php foreach ($members as $m): ?>
+      <?php foreach ($rows as $m): ?>
         <?php
-          $exp = $m['expiration_date'] ? date('m-d-Y', strtotime($m['expiration_date'])) : '—';
-          $d = $details[$m['member_id']] ?? [];
-          $phone = ($d['contact_number'] ?? '') === '-' ? '' : ($d['contact_number'] ?? '');
-          $email = ($d['email'] ?? '') === '-' ? '' : ($d['email'] ?? '');
+          $exp   = $m['expiration_date'] ? date('m-d-Y', strtotime($m['expiration_date'])) : '—';
+          $phone = $m['contact_number'] === '-' ? '' : $m['contact_number'];
+          $email = $m['email'] === '-' ? '' : $m['email'];
         ?>
         <tr>
           <td><?= htmlspecialchars($m['full_name']) ?></td>
           <td><?= htmlspecialchars($m['plan_name'] ?? 'None') ?></td>
           <td><?= $exp ?></td>
           <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#editMemberModal"
-                  data-id="<?= (int) $m['member_id'] ?>"
-                  data-first="<?= htmlspecialchars($d['first_name'] ?? '') ?>"
-                  data-last="<?= htmlspecialchars($d['last_name'] ?? '') ?>"
-                  data-phone="<?= htmlspecialchars($phone) ?>"
-                  data-email="<?= htmlspecialchars($email) ?>"
-                  data-address="<?= htmlspecialchars($d['address'] ?? '') ?>"
-                  data-photo="<?= htmlspecialchars($d['photo_path'] ?? '') ?>">Edit</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#editMemberModal"
+              data-id="<?= (int) $m['member_id'] ?>"
+              data-first="<?= htmlspecialchars($m['first_name']) ?>"
+              data-last="<?= htmlspecialchars($m['last_name']) ?>"
+              data-phone="<?= htmlspecialchars($phone) ?>"
+              data-email="<?= htmlspecialchars($email) ?>"
+              data-address="<?= htmlspecialchars($m['address'] ?? '') ?>"
+              data-photo="<?= htmlspecialchars($m['photo_path'] ?? '') ?>">Edit</button>
             <a class="btn btn-primary btn-sm me-1" href="member-profile.php?id=<?= (int) $m['member_id'] ?>">Profile</a>
             <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#archiveModal"
               data-id="<?= (int) $m['member_id'] ?>"
@@ -111,8 +129,8 @@ require __DIR__ . '/../includes/header.php';
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$members): ?>
-        <tr><td colspan="4" class="text-center text-body-secondary py-4">No members yet.</td></tr>
+      <?php if (!$rows): ?>
+        <tr><td colspan="4" class="text-center text-body-secondary py-4"><?= $q !== '' ? 'No members match your search.' : 'No members yet.' ?></td></tr>
       <?php endif; ?>
     </tbody>
   </table>
@@ -146,9 +164,46 @@ require __DIR__ . '/../includes/header.php';
 </script>
 <?php endif; ?>
 
+<?php if ($total > 0): ?>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3">
+  <p class="small text-body-secondary mb-0">
+    Showing <?= number_format($offset + 1) ?>–<?= number_format($offset + count($rows)) ?>
+    of <?= number_format($total) ?><?= $q !== '' ? ' matches' : '' ?>
+  </p>
+  <?php if ($pages > 1): ?>
+  <nav aria-label="Pages">
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+        <a class="page-link" href="<?= members_url($qs + ['page' => $page - 1]) ?>">&laquo; Prev</a>
+      </li>
+      <?php if ($page > 3): ?>
+        <li class="page-item"><a class="page-link" href="<?= members_url($qs + ['page' => 1]) ?>">1</a></li>
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      <?php endif; ?>
+      <?php for ($i = max(1, $page - 2); $i <= min($pages, $page + 2); $i++): ?>
+        <li class="page-item <?= $i === $page ? 'active' : '' ?>">
+          <a class="page-link" href="<?= members_url($qs + ['page' => $i]) ?>"><?= $i ?></a>
+        </li>
+      <?php endfor; ?>
+      <?php if ($page < $pages - 2): ?>
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        <li class="page-item"><a class="page-link" href="<?= members_url($qs + ['page' => $pages]) ?>"><?= number_format($pages) ?></a></li>
+      <?php endif; ?>
+      <li class="page-item <?= $page >= $pages ? 'disabled' : '' ?>">
+        <a class="page-link" href="<?= members_url($qs + ['page' => $page + 1]) ?>">Next &raquo;</a>
+      </li>
+    </ul>
+  </nav>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <script>
-  if (location.search.includes('msg=')) {
-    history.replaceState(null, '', 'members.php' + (location.search.includes('archived=1') ? '?archived=1' : ''));
+  // Remove ?msg=... from the address bar after showing it, keep search and page
+  const u = new URL(location.href);
+  if (u.searchParams.has('msg')) {
+    u.searchParams.delete('msg');
+    history.replaceState(null, '', u.pathname.split('/').pop() + u.search);
   }
 </script>
 

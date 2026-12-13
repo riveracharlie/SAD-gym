@@ -42,7 +42,7 @@ if (!$id) {
 }
 
 $stmt = $pdo->prepare(
-    'SELECT m.member_id, m.first_name, m.last_name, ms.expiration_date,
+    'SELECT m.member_id, m.first_name, m.last_name, m.photo_path, ms.expiration_date,
             (ms.expiration_date - CURRENT_DATE) AS days_left
      FROM member m
      LEFT JOIN LATERAL (
@@ -50,7 +50,7 @@ $stmt = $pdo->prepare(
          WHERE x.member_id = m.member_id
          ORDER BY x.expiration_date DESC LIMIT 1
      ) ms ON true
-     WHERE m.member_id = :id'
+     WHERE m.member_id = :id AND m.archived_at IS NULL'
 );
 $stmt->execute([':id' => $id]);
 $m = $stmt->fetch();
@@ -61,6 +61,7 @@ if (!$m) {
 }
 
 $active = $m['expiration_date'] !== null && $m['days_left'] >= 0;
+$photo  = !empty($m['photo_path']) ? $m['photo_path'] : 'assets/img/avatar.svg';
 
 require __DIR__ . '/includes/head.php';
 ?>
@@ -92,7 +93,7 @@ require __DIR__ . '/includes/head.php';
           <?php endif; ?>
         </div>
         <div class="col-12 col-md-auto order-1 order-md-2 text-center">
-          <img src="assets/img/avatar.svg" alt="Member photo" class="rounded-3 border border-secondary shadow" width="200" height="200">
+          <img src="<?= htmlspecialchars($photo) ?>" alt="Member photo" class="rounded-3 border border-secondary shadow object-fit-cover" width="200" height="200">
         </div>
       </div>
       <form class="row g-3" action="actions/kiosk-action.php" method="post">

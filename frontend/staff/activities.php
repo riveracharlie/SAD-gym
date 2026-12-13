@@ -1,5 +1,5 @@
 <?php
-$role = 'staff';
+$role = 'staff';   // 'staff' in staff/activities.php
 $active = 'activities';
 $title = 'Activities';
 $base = '../';
@@ -10,19 +10,63 @@ $pdo = getDbConnection();
 // Close visits from earlier days that were never logged out
 $pdo->query('SELECT fn_close_stale_attendance()');
 
-$rows = $pdo->query(
-    "SELECT m.first_name || ' ' || m.last_name AS full_name, a.check_in, a.check_out, a.auto_logout
+// --- Search + paging (done in the database) ---
+$q       = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
+$perPage = 25;
+
+$where  = '';
+$params = [];
+if ($q !== '') {
+    $like  = '%' . addcslashes($q, '%_\\') . '%';
+    $where = "WHERE (m.member_code ILIKE :p1
+                 OR (m.first_name || ' ' || m.last_name) ILIKE :p2
+                 OR to_char(a.check_in, 'MM-DD-YYYY') ILIKE :p3
+                 OR to_char(a.check_in, 'FMHH12:MI AM') ILIKE :p4
+                 OR to_char(a.check_out, 'FMHH12:MI AM') ILIKE :p5)";
+    $params = [':p1' => $like, ':p2' => $like, ':p3' => $like, ':p4' => $like, ':p5' => $like];
+}
+
+$cnt = $pdo->prepare("SELECT COUNT(*) FROM attendance a JOIN member m ON m.member_id = a.member_id $where");
+$cnt->execute($params);
+$total = (int) $cnt->fetchColumn();
+
+$pages  = max(1, (int) ceil($total / $perPage));
+$page   = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+$offset = ($page - 1) * $perPage;
+
+$stmt = $pdo->prepare(
+    "SELECT m.first_name || ' ' || m.last_name AS full_name, m.member_code,
+            a.check_in, a.check_out, a.auto_logout
      FROM attendance a
      JOIN member m ON m.member_id = a.member_id
+     $where
      ORDER BY a.check_in DESC
-     LIMIT 300"
-)->fetchAll();
+     LIMIT :l OFFSET :o"
+);
+foreach ($params as $k => $v) {
+    $stmt->bindValue($k, $v);
+}
+$stmt->bindValue(':l', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':o', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
+
+function activities_url(array $p): string
+{
+    $p = array_filter($p, fn($v) => $v !== null && $v !== '');
+    if (($p['page'] ?? 1) == 1) unset($p['page']);
+    return 'activities.php' . ($p ? '?' . http_build_query($p) : '');
+}
 
 require __DIR__ . '/../includes/header.php';
 ?>
-<form class="input-group mb-4" role="search" data-filter-table="#activitiesTable">
-  <input type="search" class="form-control" placeholder="Search for a member, date or time" aria-label="Search activities">
+<form class="input-group mb-4" role="search" action="activities.php" method="get">
+  <input type="search" class="form-control" name="q" value="<?= htmlspecialchars($q) ?>" maxlength="100"
+         placeholder="Search by member, ID, date (12-13-2026) or time (3:05 PM)" aria-label="Search activities">
   <button class="btn btn-outline-secondary" type="submit">Search</button>
+  <?php if ($q !== ''): ?>
+    <a class="btn btn-outline-secondary" href="activities.php">Clear</a>
+  <?php endif; ?>
 </form>
 
 <div class="card shadow-sm"><div class="card-body p-0"><div class="table-responsive">
@@ -47,10 +91,44 @@ require __DIR__ . '/../includes/header.php';
         </tr>
       <?php endforeach; ?>
       <?php if (!$rows): ?>
-        <tr><td colspan="4" class="text-center text-body-secondary py-4">No check-ins yet.</td></tr>
+        <tr><td colspan="4" class="text-center text-body-secondary py-4"><?= $q !== '' ? 'No activity matches your search.' : 'No check-ins yet.' ?></td></tr>
       <?php endif; ?>
     </tbody>
   </table>
 </div></div></div>
+
+<?php if ($total > 0): ?>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3">
+  <p class="small text-body-secondary mb-0">
+    Showing <?= number_format($offset + 1) ?>–<?= number_format($offset + count($rows)) ?>
+    of <?= number_format($total) ?><?= $q !== '' ? ' matches' : '' ?>
+  </p>
+  <?php if ($pages > 1): ?>
+  <nav aria-label="Pages">
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+        <a class="page-link" href="<?= activities_url(['q' => $q, 'page' => $page - 1]) ?>">&laquo; Prev</a>
+      </li>
+      <?php if ($page > 3): ?>
+        <li class="page-item"><a class="page-link" href="<?= activities_url(['q' => $q, 'page' => 1]) ?>">1</a></li>
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      <?php endif; ?>
+      <?php for ($i = max(1, $page - 2); $i <= min($pages, $page + 2); $i++): ?>
+        <li class="page-item <?= $i === $page ? 'active' : '' ?>">
+          <a class="page-link" href="<?= activities_url(['q' => $q, 'page' => $i]) ?>"><?= $i ?></a>
+        </li>
+      <?php endfor; ?>
+      <?php if ($page < $pages - 2): ?>
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        <li class="page-item"><a class="page-link" href="<?= activities_url(['q' => $q, 'page' => $pages]) ?>"><?= number_format($pages) ?></a></li>
+      <?php endif; ?>
+      <li class="page-item <?= $page >= $pages ? 'disabled' : '' ?>">
+        <a class="page-link" href="<?= activities_url(['q' => $q, 'page' => $page + 1]) ?>">Next &raquo;</a>
+      </li>
+    </ul>
+  </nav>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

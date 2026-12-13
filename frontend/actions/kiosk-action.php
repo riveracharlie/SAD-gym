@@ -1,4 +1,5 @@
 <?php
+session_start();
 require __DIR__ . '/../backend/config/db.php';
 
 $id     = (int) ($_POST['member_id'] ?? 0);
@@ -28,5 +29,6 @@ try {
 if ($stay) {
     header('Location: ../kiosk-welcome.php?id=' . $id . '&msg=' . $msg);
 } else {
-    header('Location: ../kiosk.php?msg=' . $msg . '&name=' . urlencode($name));
+    $_SESSION['kiosk_photo_id'] = $id;   // lets kiosk.php show this member's photo once
+    header('Location: ../kiosk.php?msg=' . $msg . '&id=' . $id . '&name=' . urlencode($name));
 }
