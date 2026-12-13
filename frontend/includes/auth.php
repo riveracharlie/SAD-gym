@@ -1,10 +1,26 @@
 <?php
+date_default_timezone_set('Asia/Manila');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// A login only lasts until midnight. After that, the person must log in again.
+// (A forgotten log-out is NOT recorded, so the history shows "No logout".)
+function expire_old_login(string $base = ''): void
+{
+    if (isset($_SESSION['role']) && ($_SESSION['login_date'] ?? '') !== date('Y-m-d')) {
+        $_SESSION = [];
+        session_destroy();
+        header('Location: ' . $base . 'login.php?expired=1');
+        exit;
+    }
+}
+
 function require_role(string $role, string $base = ''): void
 {
+    expire_old_login($base);
+
     if (!isset($_SESSION['role'])) {
         header('Location: ' . $base . 'login.php');
         exit;
@@ -22,6 +38,8 @@ function require_role(string $role, string $base = ''): void
 // Any logged-in staff or admin (used by the save files in /actions)
 function require_login(string $base = ''): void
 {
+    expire_old_login($base);
+
     if (!isset($_SESSION['role'])) {
         header('Location: ' . $base . 'login.php');
         exit;
@@ -29,7 +47,7 @@ function require_login(string $base = ''): void
 }
 
 // Who gets the credit for a change.
-// Staff: themselves. Admin: the first active staff account (see note below).
+// Staff: themselves. Admin: the first active staff account.
 function current_staff_id(PDO $pdo): int
 {
     if (($_SESSION['role'] ?? '') === 'staff') {

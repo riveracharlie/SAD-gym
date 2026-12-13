@@ -21,7 +21,19 @@ try {
         ':plan'   => $_POST['plan'] ?? '',
         ':method' => $method,
     ]);
-    header('Location: ../staff/member-profile.php?id=' . $memberId . '&paid=1');
+
+    // Find the payment we just made, so its receipt can be shown
+    $find = $pdo->prepare(
+        'SELECT p.transaction_id
+         FROM payment p
+         JOIN membership ms ON ms.membership_id = p.membership_id
+         WHERE ms.member_id = :id
+         ORDER BY p.transaction_id DESC LIMIT 1'
+    );
+    $find->execute([':id' => $memberId]);
+    $receipt = (int) $find->fetchColumn();
+
+    header('Location: ../staff/member-profile.php?id=' . $memberId . '&receipt=' . $receipt);
 } catch (PDOException $e) {
     echo 'Could not record payment: ' . htmlspecialchars($e->getMessage());
 }

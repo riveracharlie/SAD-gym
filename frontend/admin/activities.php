@@ -6,8 +6,12 @@ $base = '../';
 
 require __DIR__ . '/../backend/config/db.php';
 $pdo = getDbConnection();
+
+// Close visits from earlier days that were never logged out
+$pdo->query('SELECT fn_close_stale_attendance()');
+
 $rows = $pdo->query(
-    "SELECT m.first_name || ' ' || m.last_name AS full_name, a.check_in, a.check_out
+    "SELECT m.first_name || ' ' || m.last_name AS full_name, a.check_in, a.check_out, a.auto_logout
      FROM attendance a
      JOIN member m ON m.member_id = a.member_id
      ORDER BY a.check_in DESC
@@ -31,7 +35,14 @@ require __DIR__ . '/../includes/header.php';
         <tr>
           <td><?= htmlspecialchars($r['full_name']) ?></td>
           <td><?= date('g:i A', strtotime($r['check_in'])) ?></td>
-          <td><?= $r['check_out'] ? date('g:i A', strtotime($r['check_out'])) : '&mdash;' ?></td>
+          <td>
+            <?php if ($r['check_out']): ?>
+              <?= date('g:i A', strtotime($r['check_out'])) ?>
+              <?php if ($r['auto_logout']): ?><span class="badge text-bg-secondary">auto</span><?php endif; ?>
+            <?php else: ?>
+              &mdash;
+            <?php endif; ?>
+          </td>
           <td><?= date('m-d-Y', strtotime($r['check_in'])) ?></td>
         </tr>
       <?php endforeach; ?>

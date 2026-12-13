@@ -6,6 +6,7 @@ $base = '../';
 
 require __DIR__ . '/../backend/config/db.php';
 $pdo = getDbConnection();
+
 $staff = $pdo->query(
     "SELECT staff_id, first_name || ' ' || last_name AS full_name, username
      FROM staff WHERE account_status = 'Active' ORDER BY staff_id"
@@ -24,10 +25,30 @@ $current = $pdo->query(
 )->fetchAll();
 
 $history = $pdo->query(
-    "SELECT s.first_name || ' ' || s.last_name AS full_name, a.description, a.logged_at
-     FROM activity_log a
-     JOIN staff s ON s.staff_id = a.staff_id
-     ORDER BY a.logged_at DESC, a.log_id DESC
+    "SELECT full_name, description, logged_at FROM (
+         SELECT s.first_name || ' ' || s.last_name AS full_name, a.description, a.logged_at, a.log_id
+         FROM activity_log a
+         JOIN staff s ON s.staff_id = a.staff_id
+
+         UNION ALL
+
+         SELECT s.first_name || ' ' || s.last_name,
+                'No logout (forgot to log out)',
+                l.logged_at::date + TIME '23:59:59',
+                0
+         FROM activity_log l
+         JOIN staff s ON s.staff_id = l.staff_id
+         WHERE l.activity_type = 'LOGIN'
+           AND l.logged_at::date < CURRENT_DATE
+           AND l.log_id = (SELECT MAX(x.log_id) FROM activity_log x
+                           WHERE x.staff_id = l.staff_id AND x.activity_type = 'LOGIN'
+                             AND x.logged_at::date = l.logged_at::date)
+           AND NOT EXISTS (SELECT 1 FROM activity_log o
+                           WHERE o.staff_id = l.staff_id AND o.activity_type = 'LOGOUT'
+                             AND o.logged_at > l.logged_at
+                             AND o.logged_at::date = l.logged_at::date)
+     ) t
+     ORDER BY logged_at DESC, log_id DESC
      LIMIT 300"
 )->fetchAll();
 
@@ -110,7 +131,7 @@ require __DIR__ . '/../includes/header.php';
           </tr>
         <?php endforeach; ?>
         <?php if (!$history): ?>
-          <tr><td colspan="4" class="text-center text-body-secondary py-4">No logins yet.</td></tr>
+          <tr><td colspan="4" class="text-center text-body-secondary py-4">No activity yet.</td></tr>
         <?php endif; ?>
       </tbody>
     </table>

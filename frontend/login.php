@@ -8,6 +8,9 @@ if (isset($_SESSION['role'])) {
 }
 
 $error = '';
+if (isset($_GET['expired'])) {
+    $error = 'You were logged out at midnight. Please log in again.';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = strtolower(trim($_POST['username'] ?? ''));
@@ -49,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['role']    = $account['role'];
             $_SESSION['user_id'] = (int) $account['id'];
             $_SESSION['name']    = $account['first_name'] . ' ' . $account['last_name'];
+            $_SESSION['login_date'] = date('Y-m-d');
 
             if ($account['role'] === 'staff') {
                 $log = $pdo->prepare("INSERT INTO activity_log (staff_id, activity_type, description) VALUES (:id, 'LOGIN', 'Logged in')");
