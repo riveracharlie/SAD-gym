@@ -15,7 +15,7 @@ $expiring = $pdo->query(
     "SELECT m.member_id, m.first_name || ' ' || m.last_name AS full_name, t.exp
      FROM (SELECT member_id, MAX(expiration_date) AS exp FROM membership GROUP BY member_id) t
      JOIN member m ON m.member_id = t.member_id
-     WHERE t.exp BETWEEN CURRENT_DATE AND CURRENT_DATE + 3
+          WHERE m.archived_at IS NULL AND t.exp BETWEEN CURRENT_DATE AND CURRENT_DATE + 3
      ORDER BY t.exp, m.member_id"
 )->fetchAll();
 

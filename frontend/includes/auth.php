@@ -17,6 +17,27 @@ function expire_old_login(string $base = ''): void
     }
 }
 
+// A staff member who was archived is logged out on their next click
+function ensure_account_active(string $base = ''): void
+{
+    if (($_SESSION['role'] ?? '') !== 'staff' || !function_exists('getDbConnection')) {
+        return;
+    }
+    try {
+        $pdo = getDbConnection();
+        $stmt = $pdo->prepare("SELECT 1 FROM staff WHERE staff_id = :id AND account_status = 'Active'");
+        $stmt->execute([':id' => (int) $_SESSION['user_id']]);
+        if (!$stmt->fetchColumn()) {
+            $_SESSION = [];
+            session_destroy();
+            header('Location: ' . $base . 'login.php?archived=1');
+            exit;
+        }
+    } catch (PDOException $e) {
+        // if the check fails, carry on rather than locking everyone out
+    }
+}
+
 function require_role(string $role, string $base = ''): void
 {
     expire_old_login($base);
@@ -25,6 +46,8 @@ function require_role(string $role, string $base = ''): void
         header('Location: ' . $base . 'login.php');
         exit;
     }
+
+    ensure_account_active($base);
 
     if ($_SESSION['role'] !== $role) {
         http_response_code(403);
@@ -44,6 +67,8 @@ function require_login(string $base = ''): void
         header('Location: ' . $base . 'login.php');
         exit;
     }
+
+    ensure_account_active($base);
 }
 
 // Who gets the credit for a change.

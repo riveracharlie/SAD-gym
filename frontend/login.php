@@ -10,6 +10,8 @@ if (isset($_SESSION['role'])) {
 $error = '';
 if (isset($_GET['expired'])) {
     $error = 'You were logged out at midnight. Please log in again.';
+} elseif (isset($_GET['archived'])) {
+    $error = 'This account is no longer active. Please ask an admin.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

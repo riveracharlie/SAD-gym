@@ -12,6 +12,11 @@ $staff = $pdo->query(
      FROM staff WHERE account_status = 'Active' ORDER BY staff_id"
 )->fetchAll();
 
+$archivedStaff = $pdo->query(
+    "SELECT staff_id, first_name || ' ' || last_name AS full_name, username
+     FROM staff WHERE account_status = 'Inactive' ORDER BY staff_id"
+)->fetchAll();
+
 $current = $pdo->query(
     "SELECT s.first_name || ' ' || s.last_name AS full_name, l.logged_at
      FROM staff s
@@ -21,6 +26,7 @@ $current = $pdo->query(
          ORDER BY logged_at DESC, log_id DESC LIMIT 1
      ) l ON true
      WHERE l.activity_type = 'LOGIN' AND l.logged_at::date = CURRENT_DATE
+       AND s.account_status = 'Active'
      ORDER BY l.logged_at"
 )->fetchAll();
 
@@ -53,9 +59,12 @@ $history = $pdo->query(
 )->fetchAll();
 
 $messages = [
-    'added' => ['success', 'Staff member added.'],
-    'reset' => ['success', 'Password reset.'],
-    'taken' => ['danger',  'That username is already taken. Please choose another.'],
+    'added'    => ['success', 'Staff member added.'],
+    'reset'    => ['success', 'Password reset.'],
+    'taken'    => ['danger',  'That username is already taken. Please choose another.'],
+    'archived' => ['success', 'Staff archived. They can no longer log in.'],
+    'restored' => ['success', 'Staff restored. They can log in again.'],
+    'last'     => ['danger',  'You cannot archive the last active staff account.'],
 ];
 $note = $messages[$_GET['msg'] ?? ''] ?? null;
 
@@ -84,9 +93,11 @@ require __DIR__ . '/../includes/header.php';
           <tr>
             <td><?= htmlspecialchars($s['full_name']) ?></td>
             <td><?= htmlspecialchars($s['username']) ?></td>
-            <td class="text-end">
-              <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#resetModal"
+            <td class="text-end text-nowrap">
+              <button class="btn btn-outline-secondary btn-sm me-1" type="button" data-bs-toggle="modal" data-bs-target="#resetModal"
                 data-id="<?= (int) $s['staff_id'] ?>" data-name="<?= htmlspecialchars($s['full_name']) ?>">Reset password</button>
+              <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#archiveStaffModal"
+                data-id="<?= (int) $s['staff_id'] ?>" data-name="<?= htmlspecialchars($s['full_name']) ?>">Archive</button>
             </td>
           </tr>
         <?php endforeach; ?>
@@ -138,6 +149,31 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </div></section>
 
+<?php if ($archivedStaff): ?>
+<section class="card shadow-sm mb-4"><div class="card-body"><h2 class="h5 mb-3">Archived staff</h2>
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col" class="text-end"></th></tr></thead>
+      <tbody>
+        <?php foreach ($archivedStaff as $a): ?>
+          <tr>
+            <td><?= htmlspecialchars($a['full_name']) ?></td>
+            <td><?= htmlspecialchars($a['username']) ?></td>
+            <td class="text-end">
+              <form action="../actions/staff-archive.php" method="post" class="d-inline">
+                <input type="hidden" name="staff_id" value="<?= (int) $a['staff_id'] ?>">
+                <input type="hidden" name="action" value="restore">
+                <button class="btn btn-outline-secondary btn-sm" type="submit">Restore</button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+<?php endif; ?>
+
 <div class="modal fade" id="addStaffModal" tabindex="-1" aria-labelledby="addStaffLabel" aria-hidden="true">
   <div class="modal-dialog">
     <form class="modal-content" action="../actions/staff-add.php" method="post">
@@ -170,11 +206,32 @@ require __DIR__ . '/../includes/header.php';
     </form>
   </div>
 </div>
+
+<div class="modal fade" id="archiveStaffModal" tabindex="-1" aria-labelledby="archiveStaffLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" action="../actions/staff-archive.php" method="post">
+      <input type="hidden" name="staff_id" id="archiveStaffId">
+      <input type="hidden" name="action" value="archive">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="archiveStaffLabel">Archive staff</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <p class="mb-2">Archive <strong id="archiveStaffName"></strong>?</p>
+        <p class="small text-body-secondary mb-0">They will no longer be able to log in. Their past payments and history stay on record, and you can restore them anytime.</p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Yes, archive.</button></div>
+    </form>
+  </div>
+</div>
 <script>
   document.getElementById('resetModal').addEventListener('show.bs.modal', (e) => {
     document.getElementById('resetId').value = e.relatedTarget.dataset.id;
     document.getElementById('resetName').textContent = e.relatedTarget.dataset.name;
     document.getElementById('resetPass').value = '';
+  });
+  document.getElementById('archiveStaffModal').addEventListener('show.bs.modal', (e) => {
+    document.getElementById('archiveStaffId').value = e.relatedTarget.dataset.id;
+    document.getElementById('archiveStaffName').textContent = e.relatedTarget.dataset.name;
   });
   if (location.search.includes('msg=')) history.replaceState(null, '', 'staffs.php');
 </script>
