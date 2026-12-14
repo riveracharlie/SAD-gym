@@ -13,28 +13,6 @@ document.querySelectorAll("form[data-filter-table]").forEach((form) => {
   input.addEventListener("input", filter);
 });
 
-// Prefill the edit-member modal from the clicked button's data-* attributes
-const editModal = document.getElementById("editMemberModal");
-if (editModal) {
-  editModal.addEventListener("show.bs.modal", (e) => {
-    const b = e.relatedTarget;
-    if (!b) return;
-    const set = (sel, val) => {
-      const el = editModal.querySelector(sel);
-      if (el) el.value = val || "";
-    };
-    set("#emId", b.dataset.id);
-    set("#emName", b.dataset.name);
-    set("#emPhone", b.dataset.phone);
-    set("#emEmail", b.dataset.email);
-    set("#emAddress", b.dataset.address);
-    set("#emPhoto", "");
-    const prev = editModal.querySelector("#emPhotoPreview");
-    if (prev) prev.src = b.dataset.photo || prev.dataset.default || prev.src;
-    editModal.querySelector("form").dispatchEvent(new Event("input"));
-  });
-}
-
 // Photo preview for any <input type="file" data-preview="#imgSelector">
 document.querySelectorAll("input[type=file][data-preview]").forEach((input) => {
   const img = document.querySelector(input.dataset.preview);

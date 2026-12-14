@@ -182,6 +182,7 @@ if ($flashError): ?>
         document.getElementById('emPhotoPreview').src =
           BASE + (b.dataset.photo || 'assets/img/avatar.svg');
         if (changeBox.checked) { changeBox.checked = false; changeBox.dispatchEvent(new Event('change')); }
+        modal.querySelector('form').dispatchEvent(new Event('input'));
       });
     }
 
@@ -189,67 +190,66 @@ if ($flashError): ?>
     if (added) new bootstrap.Modal(added).show();
   });
 
-        // Names: letters and spaces only, max 50
-    const nameOk = (v) => /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u.test(v.trim());
-    document.querySelectorAll('[data-ph-name]').forEach(inp => {
-      inp.addEventListener('input', () => {
-        const cleaned = inp.value.replace(/[^\p{L}\p{M} ]/gu, '').replace(/^ +/, '').replace(/ {2,}/g, ' ').slice(0, 50);
-        inp.classList.toggle('is-invalid', cleaned !== inp.value);   // flash red if something was stripped
-        inp.value = cleaned;
-        if (!inp.classList.contains('is-invalid')) return;
-        setTimeout(() => { if (nameOk(inp.value) || inp.value === '') inp.classList.remove('is-invalid'); }, 1500);
-      });
+  // Names: letters and spaces only, max 50
+  const nameOk = (v) => /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u.test(v.trim());
+  document.querySelectorAll('[data-ph-name]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const cleaned = inp.value.replace(/[^\p{L}\p{M} ]/gu, '').replace(/^ +/, '').replace(/ {2,}/g, ' ').slice(0, 50);
+      inp.classList.toggle('is-invalid', cleaned !== inp.value);   // flash red if something was stripped
+      inp.value = cleaned;
+      if (!inp.classList.contains('is-invalid')) return;
+      setTimeout(() => { if (nameOk(inp.value) || inp.value === '') inp.classList.remove('is-invalid'); }, 1500);
     });
+  });
 
-    document.querySelectorAll('form[data-contact-group]').forEach(form => {
-      form.addEventListener('submit', (e) => {
-        for (const inp of form.querySelectorAll('[data-ph-name]')) {
-          if (!nameOk(inp.value)) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            inp.classList.add('is-invalid');
-            inp.focus();
-            return;
-          }
-        }
-      });
-    });
-
-      // Phone: digits only, max 11, must start with 09
-    const phoneOk = (v) => /^09\d{9}$/.test(v);
-    document.querySelectorAll('[data-ph-phone]').forEach(inp => {
-      const msg = inp.nextElementSibling;
-      const defaultMsg = msg ? msg.textContent : '';
-      inp.addEventListener('input', () => {
-        inp.value = inp.value.replace(/\D/g, '').slice(0, 11);   // also cleans pasted text
-        if (msg) msg.textContent = defaultMsg;
-        // while typing, only flag a wrong start (must begin with 09)
-        inp.classList.toggle('is-invalid', inp.value !== '' && !'09'.startsWith(inp.value.slice(0, 2)));
-      });
-      inp.addEventListener('blur', () => {
-        inp.classList.toggle('is-invalid', inp.value !== '' && !phoneOk(inp.value));
-      });
-    });
-
-    document.querySelectorAll('form[data-contact-group]').forEach(form => {
-      form.addEventListener('submit', (e) => {
-        const phone = form.querySelector('[data-ph-phone]');
-        const email = form.querySelector('[name=email]');
-        if (!phone) return;
-        const msg = phone.nextElementSibling;
-        let bad = null;
-        if (phone.value === '' && email.value.trim() === '') bad = 'Phone or email is required.';
-        else if (phone.value !== '' && !phoneOk(phone.value)) bad = 'Enter 11 digits starting with 09.';
-        if (bad) {
+  document.querySelectorAll('form[data-contact-group]').forEach(form => {
+    form.addEventListener('submit', (e) => {
+      for (const inp of form.querySelectorAll('[data-ph-name]')) {
+        if (!nameOk(inp.value)) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          msg.textContent = bad;
-          phone.classList.add('is-invalid');
-          phone.focus();
+          inp.classList.add('is-invalid');
+          inp.focus();
+          return;
         }
-      });
+      }
     });
+  });
 
-    const errorModal = document.getElementById('errorModal');
-    if (errorModal) new bootstrap.Modal(errorModal).show();
+  // Phone: digits only, max 11, must start with 09
+  const phoneOk = (v) => /^09\d{9}$/.test(v);
+  document.querySelectorAll('[data-ph-phone]').forEach(inp => {
+    const msg = inp.nextElementSibling;
+    const defaultMsg = msg ? msg.textContent : '';
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 11);
+      if (msg) msg.textContent = defaultMsg
+      inp.classList.toggle('is-invalid', inp.value !== '' && !'09'.startsWith(inp.value.slice(0, 2)));
+    });
+    inp.addEventListener('blur', () => {
+      inp.classList.toggle('is-invalid', inp.value !== '' && !phoneOk(inp.value));
+    });
+  });
+
+  document.querySelectorAll('form[data-contact-group]').forEach(form => {
+    form.addEventListener('submit', (e) => {
+      const phone = form.querySelector('[data-ph-phone]');
+      const email = form.querySelector('[name=email]');
+      if (!phone) return;
+      const msg = phone.nextElementSibling;
+      let bad = null;
+      if (phone.value === '' && email.value.trim() === '') bad = 'Phone or email is required.';
+      else if (phone.value !== '' && !phoneOk(phone.value)) bad = 'Enter 11 digits starting with 09.';
+      if (bad) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        msg.textContent = bad;
+        phone.classList.add('is-invalid');
+        phone.focus();
+      }
+    });
+  });
+
+  const errorModal = document.getElementById('errorModal');
+  if (errorModal) new bootstrap.Modal(errorModal).show();
 </script>

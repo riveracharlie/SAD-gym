@@ -20,7 +20,7 @@ function expire_old_login(string $base = ''): void
 // A staff member who was archived is logged out on their next click
 function ensure_account_active(string $base = ''): void
 {
-    if (($_SESSION['role'] ?? '') !== 'staff' || !function_exists('getDbConnection')) {
+    if (($_SESSION['role'] ?? '') !== 'staff') {
         return;
     }
     try {
@@ -34,7 +34,6 @@ function ensure_account_active(string $base = ''): void
             exit;
         }
     } catch (PDOException $e) {
-        // if the check fails, carry on rather than locking everyone out
     }
 }
 
@@ -52,7 +51,6 @@ function require_role(string|array $roles, string $base = ''): void
 
     ensure_account_active($base);
 
-    // Wrong role: log out and send to the login page
     if (!in_array($_SESSION['role'], $roles, true)) {
         $_SESSION = [];
         session_destroy();

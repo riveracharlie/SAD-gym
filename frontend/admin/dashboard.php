@@ -4,8 +4,6 @@ $active = 'dashboard';
 $title = 'Dashboard';
 $base = '../';
 
-date_default_timezone_set('Asia/Manila');
-
 require __DIR__ . '/../backend/config/db.php';
 $pdo = getDbConnection();
 $s = $pdo->query(

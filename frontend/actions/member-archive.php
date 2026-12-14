@@ -22,4 +22,4 @@ try {
     header('Location: ' . $home . 'members.php?' . ($restore ? 'archived=1&msg=restored' : 'msg=archived'));
 } catch (PDOException $e) {
     echo 'Could not update the member: ' . htmlspecialchars($e->getMessage());
-}   
+}

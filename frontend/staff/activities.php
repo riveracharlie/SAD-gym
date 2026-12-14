@@ -1,5 +1,5 @@
 <?php
-$role = 'staff';   // 'staff' in staff/activities.php
+$role = 'staff';
 $active = 'activities';
 $title = 'Activities';
 $base = '../';

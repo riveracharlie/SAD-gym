@@ -63,8 +63,7 @@ try {
     $_SESSION['flash_error'] = $e->getMessage();
     header('Location: ' . $back);
 } catch (PDOException $e) {
-    // in member-add.php also keep: delete_member_photo($photo);
-    // in member-edit.php also keep: delete_member_photo($newPhoto);
+    delete_member_photo($newPhoto);
     $_SESSION['flash_error'] = 'Could not save the member. Please try again.';
     header('Location: ' . $back);
 }

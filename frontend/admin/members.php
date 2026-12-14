@@ -1,7 +1,7 @@
 <?php
 $showArchived = isset($_GET['archived']);
 
-$role = 'admin';   // 'staff' in staff/members.php
+$role = 'admin';
 $active = 'members';
 $title = $showArchived ? 'Archived members' : 'Members';
 $base = '../';

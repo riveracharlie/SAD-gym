@@ -5,7 +5,6 @@ require __DIR__ . '/../includes/photo-upload.php';
 require __DIR__ . '/../includes/phone.php';
 require_login('../');
 
-
 $back = $_SERVER['HTTP_REFERER'] ?? '../admin/members.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -71,8 +70,7 @@ try {
     $_SESSION['flash_error'] = $e->getMessage();
     header('Location: ' . $back);
 } catch (PDOException $e) {
-    // in member-add.php also keep: delete_member_photo($photo);
-    // in member-edit.php also keep: delete_member_photo($newPhoto);
+    delete_member_photo($photo);
     $_SESSION['flash_error'] = 'Could not save the member. Please try again.';
     header('Location: ' . $back);
 }
