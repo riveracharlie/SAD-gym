@@ -21,22 +21,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pass = (string) ($_POST['password'] ?? '');
 
     try {
-        $pdo = getDbConnection();
-        $account = null;
+        // The login page uses its own database account, which can only run the login functions
+        $pdo = getDbConnection('login');
 
-        foreach (['admin' => 'admin_id', 'staff' => 'staff_id'] as $table => $idCol) {
-            $stmt = $pdo->prepare(
-                "SELECT $idCol AS id, first_name, last_name, password
-                 FROM $table
-                 WHERE LOWER(username) = :u AND account_status = 'Active'"
-            );
-            $stmt->execute([':u' => $user]);
-            $row = $stmt->fetch();
-            if ($row) {
-                $account = $row + ['role' => $table, 'idCol' => $idCol];
-                break;
-            }
-        }
+        $stmt = $pdo->prepare('SELECT * FROM fn_authenticate(:u)');
+        $stmt->execute([':u' => $user]);
+        $row = $stmt->fetch();
+        $account = $row ? [
+            'id' => $row['acct_id'], 'role' => $row['acct_role'],
+            'first_name' => $row['acct_first_name'], 'last_name' => $row['acct_last_name'],
+            'password' => $row['acct_password'],
+        ] : null;
 
         $ok = false;
         if ($account) {
@@ -46,8 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (strncmp($stored, '$2y$', 4) !== 0 && hash_equals($stored, $pass)) {
                 // old plain-text password: accept it once, then scramble it
                 $ok = true;
-                $upd = $pdo->prepare("UPDATE {$account['role']} SET password = :p WHERE {$account['idCol']} = :id");
-                $upd->execute([':p' => password_hash($pass, PASSWORD_DEFAULT), ':id' => $account['id']]);
+                $upd = $pdo->prepare('CALL sp_upgrade_password(:r, :id, :h)');
+                $upd->execute([':r' => $account['role'], ':id' => $account['id'],
+                               ':h' => password_hash($pass, PASSWORD_DEFAULT)]);
             }
         }
 
@@ -59,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['login_date'] = date('Y-m-d');
 
             if ($account['role'] === 'staff') {
-                $log = $pdo->prepare("INSERT INTO activity_log (staff_id, activity_type, description) VALUES (:id, 'LOGIN', 'Logged in')");
+                $log = $pdo->prepare('CALL sp_log_login(:id)');
                 $log->execute([':id' => $account['id']]);
             }
 

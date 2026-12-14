@@ -17,8 +17,8 @@ try {
         throw new RuntimeException('The new password needs at least 6 characters.');
     }
     $pdo = getDbConnection();
-    $stmt = $pdo->prepare('UPDATE staff SET password = :pass WHERE staff_id = :id');
-    $stmt->execute([':pass' => password_hash($pass, PASSWORD_DEFAULT), ':id' => $id]);
+    $stmt = $pdo->prepare('CALL sp_reset_staff_password(:id, :pass)');
+    $stmt->execute([':id' => $id, ':pass' => password_hash($pass, PASSWORD_DEFAULT)]);
     header('Location: ../admin/staffs.php?msg=reset');
 } catch (PDOException $e) {
     echo 'Could not reset password: ' . htmlspecialchars($e->getMessage());

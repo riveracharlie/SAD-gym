@@ -20,15 +20,11 @@ try {
         throw new RuntimeException('Name and username are required, and the password needs at least 6 characters.');
     }
     $pdo = getDbConnection();
-    $stmt = $pdo->prepare(
-        'INSERT INTO staff (admin_id, first_name, last_name, username, email, password)
-         VALUES ((SELECT MIN(admin_id) FROM admin), :first, :last, :user, :email, :pass)'
-    );
+    $stmt = $pdo->prepare('CALL sp_create_staff(:first, :last, :user, :pass)');
     $stmt->execute([
         ':first' => $first,
         ':last'  => $last,
         ':user'  => $user,
-        ':email' => $user . '@gym.local',
         ':pass'  => password_hash($pass, PASSWORD_DEFAULT),
     ]);
     header('Location: ../admin/staffs.php?msg=added');

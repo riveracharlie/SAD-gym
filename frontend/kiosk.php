@@ -11,7 +11,7 @@ $mid   = (int) ($_SESSION['kiosk_photo_id'] ?? 0);
 unset($_SESSION['kiosk_photo_id']);
 if ($mid > 0 && in_array($_GET['msg'] ?? '', ['in', 'out'], true)) {
     try {
-        $st = getDbConnection()->prepare('SELECT photo_path FROM member WHERE member_id = :id AND archived_at IS NULL');
+        $st = getDbConnection('kiosk')->prepare('SELECT photo_path FROM fn_kiosk_member_info(:id)');
         $st->execute([':id' => $mid]);
         $p = $st->fetchColumn();
         if ($p) $photo = $p;

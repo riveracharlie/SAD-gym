@@ -5,6 +5,8 @@ $title = 'Payments';
 $base = '../';
 
 require __DIR__ . '/../backend/config/db.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_role($role, $base);   // check the login first, then connect as that role
 $pdo = getDbConnection();
 $rows = $pdo->query(
     "SELECT p.payment_datetime, p.amount, p.payment_method,

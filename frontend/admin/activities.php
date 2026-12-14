@@ -5,6 +5,8 @@ $title = 'Activities';
 $base = '../';
 
 require __DIR__ . '/../backend/config/db.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_role($role, $base);   // check the login first, then connect as that role
 $pdo = getDbConnection();
 
 // Close visits from earlier days that were never logged out
@@ -14,38 +16,19 @@ $pdo->query('SELECT fn_close_stale_attendance()');
 $q       = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
 $perPage = 25;
 
-$where  = '';
-$params = [];
-if ($q !== '') {
-    $like  = '%' . addcslashes($q, '%_\\') . '%';
-    $where = "WHERE (m.member_code ILIKE :p1
-                 OR (m.first_name || ' ' || m.last_name) ILIKE :p2
-                 OR to_char(a.check_in, 'MM-DD-YYYY') ILIKE :p3
-                 OR to_char(a.check_in, 'FMHH12:MI AM') ILIKE :p4
-                 OR to_char(a.check_out, 'FMHH12:MI AM') ILIKE :p5)";
-    $params = [':p1' => $like, ':p2' => $like, ':p3' => $like, ':p4' => $like, ':p5' => $like];
-}
+// The search itself lives in the database (fn_search_attendance / fn_count_attendance)
+$term = $q !== '' ? $q : null;
 
-$cnt = $pdo->prepare("SELECT COUNT(*) FROM attendance a JOIN member m ON m.member_id = a.member_id $where");
-$cnt->execute($params);
+$cnt = $pdo->prepare('SELECT fn_count_attendance(:q)');
+$cnt->execute([':q' => $term]);
 $total = (int) $cnt->fetchColumn();
 
 $pages  = max(1, (int) ceil($total / $perPage));
 $page   = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 $offset = ($page - 1) * $perPage;
 
-$stmt = $pdo->prepare(
-    "SELECT m.first_name || ' ' || m.last_name AS full_name, m.member_code,
-            a.check_in, a.check_out, a.auto_logout
-     FROM attendance a
-     JOIN member m ON m.member_id = a.member_id
-     $where
-     ORDER BY a.check_in DESC
-     LIMIT :l OFFSET :o"
-);
-foreach ($params as $k => $v) {
-    $stmt->bindValue($k, $v);
-}
+$stmt = $pdo->prepare('SELECT * FROM fn_search_attendance(:q, :l, :o)');
+$stmt->bindValue(':q', $term);
 $stmt->bindValue(':l', $perPage, PDO::PARAM_INT);
 $stmt->bindValue(':o', $offset, PDO::PARAM_INT);
 $stmt->execute();

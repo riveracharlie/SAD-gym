@@ -10,11 +10,11 @@ $stay   = false; // true = keep the member on their welcome page
 $name   = '';
 
 try {
-    $pdo = getDbConnection();
+    $pdo = getDbConnection('kiosk');
     $stmt = $pdo->prepare("CALL $proc(:id)");
     $stmt->execute([':id' => $id]);
 
-    $n = $pdo->prepare('SELECT first_name FROM member WHERE member_id = :id');
+    $n = $pdo->prepare('SELECT first_name FROM fn_kiosk_member_info(:id)');
     $n->execute([':id' => $id]);
     $name = (string) $n->fetchColumn();
 } catch (PDOException $e) {

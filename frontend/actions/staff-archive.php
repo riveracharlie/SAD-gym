@@ -14,18 +14,17 @@ $restore = ($_POST['action'] ?? '') === 'restore';
 try {
     $pdo = getDbConnection();
 
-    if (!$restore) {
-        $count = (int) $pdo->query("SELECT COUNT(*) FROM staff WHERE account_status = 'Active'")->fetchColumn();
-        if ($count <= 1) {
-            header('Location: ../admin/staffs.php?msg=last');
-            exit;
-        }
-    }
-
-    $stmt = $pdo->prepare('UPDATE staff SET account_status = :s WHERE staff_id = :id');
-    $stmt->execute([':s' => $restore ? 'Active' : 'Inactive', ':id' => $id]);
+    // The procedure refuses to archive the last active staff account
+    $stmt = $pdo->prepare('CALL sp_set_staff_status(:id, :active)');
+    $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+    $stmt->bindValue(':active', $restore, PDO::PARAM_BOOL);
+    $stmt->execute();
 
     header('Location: ../admin/staffs.php?msg=' . ($restore ? 'restored' : 'archived'));
 } catch (PDOException $e) {
+    if (strpos($e->getMessage(), 'LAST_STAFF') !== false) {
+        header('Location: ../admin/staffs.php?msg=last');
+        exit;
+    }
     echo 'Could not update the staff account: ' . htmlspecialchars($e->getMessage());
 }

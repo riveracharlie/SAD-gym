@@ -5,6 +5,8 @@ $title = 'Dashboard';
 $base = '../';
 
 require __DIR__ . '/../backend/config/db.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_role($role, $base);   // check the login first, then connect as that role
 $pdo = getDbConnection();
 $s = $pdo->query(
     "WITH latest AS (
@@ -16,7 +18,7 @@ $s = $pdo->query(
      )
      SELECT
          (SELECT COUNT(*) FROM member WHERE archived_at IS NULL) AS total,
-         (SELECT COUNT(*) FROM attendance WHERE check_in::date = CURRENT_DATE) AS visits,
+         (SELECT COUNT(*) FROM attendance WHERE check_in >= CURRENT_DATE AND check_in < CURRENT_DATE + 1) AS visits,
          (SELECT COUNT(*) FROM latest WHERE exp >= CURRENT_DATE) AS active,
          (SELECT COUNT(*) FROM latest WHERE exp < CURRENT_DATE) AS expired"
 )->fetch();

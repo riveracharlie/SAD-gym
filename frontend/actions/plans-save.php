@@ -12,12 +12,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 try {
     $pdo = getDbConnection();
     $pdo->beginTransaction();
-    $stmt = $pdo->prepare('UPDATE membership_plan SET price = :price WHERE plan_id = :id');
+    $stmt = $pdo->prepare('CALL sp_update_plan_price(:id, :price)');
     foreach (($_POST['prices'] ?? []) as $id => $price) {
         if (!is_numeric($price) || (float) $price < 0) {
             throw new RuntimeException('Prices must be zero or more.');
         }
-        $stmt->execute([':price' => $price, ':id' => (int) $id]);
+        $stmt->execute([':id' => (int) $id, ':price' => $price]);
     }
     $pdo->commit();
     header('Location: ../admin/plans.php?saved=1');

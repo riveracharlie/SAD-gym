@@ -3,14 +3,14 @@ $title = 'Kiosk';
 $base = '';
 
 require __DIR__ . '/backend/config/db.php';
-$pdo = getDbConnection();
+$pdo = getDbConnection('kiosk');
 
 $id   = (int) ($_GET['id'] ?? 0);
 $name = trim($_GET['name'] ?? '');
 
 // Find the member by name if no id was given
 if (!$id) {
-    $stmt = $pdo->prepare('SELECT member_id, first_name, last_name FROM fn_get_members(:n)');
+    $stmt = $pdo->prepare('SELECT member_id, first_name, last_name FROM fn_kiosk_find_members(:n)');
     $stmt->execute([':n' => $name]);
     $found = $stmt->fetchAll();
 
@@ -41,17 +41,7 @@ if (!$id) {
     $id = (int) $found[0]['member_id'];
 }
 
-$stmt = $pdo->prepare(
-    'SELECT m.member_id, m.first_name, m.last_name, m.photo_path, ms.expiration_date,
-            (ms.expiration_date - CURRENT_DATE) AS days_left
-     FROM member m
-     LEFT JOIN LATERAL (
-         SELECT x.expiration_date FROM membership x
-         WHERE x.member_id = m.member_id
-         ORDER BY x.expiration_date DESC LIMIT 1
-     ) ms ON true
-     WHERE m.member_id = :id AND m.archived_at IS NULL'
-);
+$stmt = $pdo->prepare('SELECT * FROM fn_kiosk_welcome(:id)');
 $stmt->execute([':id' => $id]);
 $m = $stmt->fetch();
 

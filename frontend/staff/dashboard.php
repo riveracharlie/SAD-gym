@@ -5,9 +5,11 @@ $title = 'Dashboard';
 $base = '../';
 
 require __DIR__ . '/../backend/config/db.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_role($role, $base);   // check the login first, then connect as that role
 $pdo = getDbConnection();
 
-$visits = (int) $pdo->query("SELECT COUNT(*) FROM attendance WHERE check_in::date = CURRENT_DATE")->fetchColumn();
+$visits = (int) $pdo->query("SELECT COUNT(*) FROM attendance WHERE check_in >= CURRENT_DATE AND check_in < CURRENT_DATE + 1")->fetchColumn();
 
 $expiring = $pdo->query(
     "SELECT m.member_id, m.first_name || ' ' || m.last_name AS full_name, t.exp
